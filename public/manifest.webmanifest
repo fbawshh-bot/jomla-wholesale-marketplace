@@ -1,0 +1,13 @@
+{
+  "name": "جملة مارت — سوق الجملة للأعمال",
+  "short_name": "جملة مارت",
+  "description": "منصة عربية لربط الموردين والمصنعين بالمتاجر وإدارة الطلبات والتوزيع والتحصيل.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f5f9f7",
+  "theme_color": "#087f72",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
