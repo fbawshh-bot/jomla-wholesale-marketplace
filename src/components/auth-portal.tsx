@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { Navigate, useNavigate } from "@tanstack/react-router";
 import { Building2, Eye, EyeOff, Factory, HeartHandshake, LockKeyhole, Phone, Store, Truck, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { Logo } from "@/components/brand";
@@ -27,28 +27,30 @@ const demos: { role: Role; phone: string; label: string }[] = [
   { role: "admin", phone: "770000001", label: "تجربة الإدارة" },
 ];
 
-export function AuthPortal() {
-  const { signIn, register } = useAuth();
+export function AuthPortal({ initialMode = "login", initialType }: { initialMode?: "login" | "register"; initialType?: string | undefined }) {
+  const { signIn, register, user, profile, role } = useAuth();
   const navigate = useNavigate();
-  const [tab, setTab] = useState("login");
+  const [tab, setTab] = useState(initialMode);
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
-  const [accountType, setAccountType] = useState<RegistrationInput["accountType"]>("retailer");
+  const [accountType, setAccountType] = useState<RegistrationInput["accountType"]>(initialType === "delivery" ? "delivery" : initialType === "family_producer" ? "family_producer" : initialType === "supplier" || initialType === "socotra" ? "supplier" : "retailer");
 
-  const destination = (role: Role | null) => role === "admin" ? "/admin" : role === "delivery" ? "/delivery" : role === "supplier" || role === "family_producer" ? "/supplier" : "/";
+  const destination = (role: Role | null) => role === "admin" ? "/admin" : role === "delivery" ? "/delivery" : role === "supplier" || role === "family_producer" ? "/supplier" : "/dashboard";
+
+  if (user) return <Navigate to={destination(role)} />;
 
   async function handleLogin(event: FormEvent) {
     event.preventDefault(); setLoading(true);
-    try { await signIn(phone, password); toast.success("مرحباً بك في جملة مارت"); }
+    try { const nextRole = await signIn(phone, password); toast.success("مرحباً بك في جملة مارت"); await navigate({ to: destination(nextRole) }); }
     catch (error) { toast.error(error instanceof Error ? error.message : "تعذر تسجيل الدخول"); }
     finally { setLoading(false); }
   }
 
   async function handleDemo(role: Role, demoPhone: string) {
     setLoading(true);
-    try { await signIn(demoPhone, "Jomla2026!"); await navigate({ to: destination(role) }); }
+    try { await signIn(demoPhone, "Jomla2026"); await navigate({ to: destination(role) }); }
     catch (error) { toast.error(error instanceof Error ? error.message : "الحساب التجريبي غير جاهز"); }
     finally { setLoading(false); }
   }
@@ -64,7 +66,7 @@ export function AuthPortal() {
       district: String(form.get("district")), street: String(form.get("street")), businessActivity: String(form.get("businessActivity")),
     };
     setLoading(true);
-    try { await register(input); toast.success("تم إنشاء حسابك وهو الآن بانتظار الاعتماد"); }
+    try { await register(input); toast.success("تم إنشاء حسابك وهو الآن بانتظار الاعتماد"); await navigate({ to: "/dashboard" }); }
     catch (error) { toast.error(error instanceof Error ? error.message : "تعذر إنشاء الحساب"); }
     finally { setLoading(false); }
   }
@@ -88,7 +90,7 @@ export function AuthPortal() {
             <SubmitButton loading={loading} size="lg" className="h-12 w-full rounded-xl text-base">دخول للوحة التحكم</SubmitButton>
             <div className="relative py-1 text-center text-[11px] text-muted-foreground before:absolute before:inset-x-0 before:top-1/2 before:-z-0 before:h-px before:bg-border"><span className="relative z-10 bg-card px-3">أو جرّب المنصة مباشرة</span></div>
             <div className="grid grid-cols-2 gap-2">{demos.map((demo) => <Button key={demo.phone} type="button" variant="outline" size="sm" disabled={loading} onClick={() => void handleDemo(demo.role, demo.phone)}>{demo.label}</Button>)}</div>
-            <p className="text-center text-[10px] leading-5 text-muted-foreground">حسابات العرض بكلمة مرور موحدة: Jomla2026!</p>
+            <p className="text-center text-[10px] leading-5 text-muted-foreground">حسابات العرض بكلمة مرور موحدة: Jomla2026</p>
           </form> : <form onSubmit={handleRegister} className="mt-6 space-y-5">
             <div><Label className="mb-3 block">نوع الحساب</Label><div className="grid grid-cols-2 gap-2.5">{accountTypes.map((type) => { const Icon = type.icon; const selected = accountType === type.value; return <button key={type.value} type="button" onClick={() => setAccountType(type.value)} className={cn("rounded-xl border p-3 text-right transition-colors", selected ? "border-primary bg-secondary ring-1 ring-primary" : "bg-card hover:bg-accent")}><Icon className={cn("mb-2 size-5", selected ? "text-primary" : "text-muted-foreground")} /><div className="text-sm font-bold">{type.label}</div><div className="mt-0.5 text-[10px] text-muted-foreground">{type.description}</div></button>; })}</div></div>
             <div className="grid gap-4 sm:grid-cols-2"><div className="space-y-2 sm:col-span-2"><Label htmlFor="fullName">الاسم الكامل / الاسم التجاري</Label><Input id="fullName" name="fullName" required placeholder="مثال: بقالة النور" /></div><div className="space-y-2"><Label htmlFor="phone">رقم الهاتف</Label><Input id="phone" name="phone" required inputMode="tel" dir="ltr" className="text-left" placeholder="77xxxxxxx" /></div><div className="space-y-2"><Label htmlFor="businessActivity">النشاط التجاري</Label><Input id="businessActivity" name="businessActivity" required placeholder="بقالة، سوبرماركت" /></div><div className="space-y-2"><Label htmlFor="register-password">كلمة المرور</Label><Input id="register-password" name="password" required type="password" dir="ltr" /></div><div className="space-y-2"><Label htmlFor="confirmPassword">تأكيد كلمة المرور</Label><Input id="confirmPassword" name="confirmPassword" required type="password" dir="ltr" /></div></div>

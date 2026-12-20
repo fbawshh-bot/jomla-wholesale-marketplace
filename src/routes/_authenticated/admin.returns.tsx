@@ -1,0 +1,17 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { RotateCcw, UserRound } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { returnsQuery } from "@/lib/api";
+import { formatDate, money, returnStatuses } from "@/lib/marketplace";
+import { seo } from "@/lib/seo";
+import { EmptyState, ErrorState, LoadingRows, PageTitle, StatusBadge } from "@/components/shared";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
+export const Route = createFileRoute("/_authenticated/admin/returns")({ head: () => seo("اعتماد المرتجعات", "مراجعة طلبات الإرجاع وتحديث مسارها واعتماد أثرها المالي."), component: ReturnsAdminPage });
+function ReturnsAdminPage() {
+  const queryClient = useQueryClient(); const { data: returns = [], isLoading, isError, refetch } = useQuery(returnsQuery());
+  const update = useMutation({ mutationFn: async ({ id, status }: { id: string; status: string }) => { const { error } = await supabase.from("returns").update({ status }).eq("id", id); if (error) throw error; }, onSuccess: async () => { await Promise.all([queryClient.invalidateQueries({ queryKey: ["returns"] }), queryClient.invalidateQueries({ queryKey: ["ledger"] }), queryClient.invalidateQueries({ queryKey: ["vouchers"] }), queryClient.invalidateQueries({ queryKey: ["admin-metrics"] })]); toast.success("تم تحديث المرتجع وترحيل أي أثر مالي تلقائياً"); }, onError: (error) => toast.error(error.message) });
+  return <><PageTitle title="اعتماد المرتجعات" description="عند اختيار «معتمد» يصدر النظام سند قبض وقيداً دائناً للعميل تلقائياً." />{isLoading ? <LoadingRows /> : isError ? <ErrorState retry={() => void refetch()} /> : !returns.length ? <EmptyState title="لا توجد مرتجعات" /> : <div className="space-y-4">{returns.map((item) => <article key={item.id} className="surface-card p-5"><div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between"><div className="flex gap-3"><div className="grid size-11 shrink-0 place-items-center rounded-xl bg-secondary text-primary"><RotateCcw /></div><div><div className="flex flex-wrap items-center gap-2"><h2 className="font-display text-sm font-bold" dir="ltr">{item.return_number}</h2><StatusBadge status={item.status} /></div><p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground"><UserRound className="size-3" />{item.profiles?.full_name} · {item.orders?.order_number} · {formatDate(item.created_at)}</p></div></div><div className="font-display text-lg font-bold text-primary">{money(item.total_amount)}</div></div><p className="mt-4 rounded-xl bg-muted p-3 text-xs leading-6">{item.reason}</p><div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"><div className="flex flex-wrap gap-2">{item.return_items?.map((line) => <span key={line.id} className="rounded-lg border px-3 py-1.5 text-[10px]">{line.order_items?.product_name} × {line.quantity}</span>)}</div><div className="w-full sm:w-56"><label className="mb-2 block text-[11px] font-bold">تحديث الحالة</label><Select value={item.status} onValueChange={(status) => update.mutate({ id: item.id, status })} disabled={update.isPending}><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent>{returnStatuses.map((status) => <SelectItem key={status.value} value={status.value}>{status.label}</SelectItem>)}</SelectContent></Select></div></div></article>)}</div>}</>;
+}

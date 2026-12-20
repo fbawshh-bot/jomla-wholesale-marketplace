@@ -20,7 +20,8 @@ interface AuthContextValue {
   profile: Profile | null;
   role: Role | null;
   loading: boolean;
-  signIn: (phone: string, password: string) => Promise<void>;
+  signIn: (phone: string, password: string) => Promise<Role | null>;
+  syncSession: (user: User | null) => Promise<void>;
   register: (input: RegistrationInput) => Promise<void>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
@@ -46,23 +47,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     ]);
     setUser(nextUser);
     setProfile((profileResult.data as Profile | null) ?? null);
-    setRole((roleResult.data?.role as Role | undefined) ?? null);
+    const nextRole = (roleResult.data?.role as Role | undefined) ?? null;
+    setRole(nextRole);
     setLoading(false);
+    return nextRole;
   }, []);
 
   useEffect(() => {
     let active = true;
     supabase.auth.getUser().then(({ data }) => { if (active) void loadAccount(data.user); });
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!session?.user) { setUser(null); setProfile(null); setRole(null); setLoading(false); }
-    });
-    return () => { active = false; data.subscription.unsubscribe(); };
+    return () => { active = false; };
   }, [loadAccount]);
 
   const signIn = useCallback(async (phone: string, password: string) => {
     const { data, error } = await supabase.auth.signInWithPassword({ email: phoneEmail(phone), password });
     if (error) throw new Error("رقم الهاتف أو كلمة المرور غير صحيحة");
-    await loadAccount(data.user);
+    return await loadAccount(data.user) ?? null;
   }, [loadAccount]);
 
   const register = useCallback(async (input: RegistrationInput) => {
@@ -88,7 +88,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error) throw new Error("تعذر تحديث كلمة المرور. تأكد من كلمة المرور الحالية.");
   }, []);
 
-  const value = useMemo(() => ({ user, profile, role, loading, signIn, register, signOut, refreshProfile, updatePassword }), [user, profile, role, loading, signIn, register, signOut, refreshProfile, updatePassword]);
+  const value = useMemo(() => ({ user, profile, role, loading, signIn, syncSession: loadAccount, register, signOut, refreshProfile, updatePassword }), [user, profile, role, loading, signIn, loadAccount, register, signOut, refreshProfile, updatePassword]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

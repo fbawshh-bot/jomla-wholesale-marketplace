@@ -1,0 +1,18 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft, CheckCheck, PackageOpen, Warehouse } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { adminOrdersQuery } from "@/lib/api";
+import { formatDate, money, relationName } from "@/lib/marketplace";
+import { seo } from "@/lib/seo";
+import { EmptyState, ErrorState, LoadingRows, MetricCard, PageTitle, StatusBadge, SubmitButton } from "@/components/shared";
+import { Button } from "@/components/ui/button";
+
+export const Route = createFileRoute("/_authenticated/admin/warehouse")({ head: () => seo("مخزن جملة مارت", "استلام شحنات الموردين في المخزن وتجهيزها للإسناد والتوصيل."), component: WarehousePage });
+function WarehousePage() {
+  const queryClient = useQueryClient(); const { data: orders = [], isLoading, isError, refetch } = useQuery(adminOrdersQuery());
+  const shipments = orders.flatMap((order) => (order.sub_orders ?? []).filter((sub) => ["sent","received_hub","out_for_delivery"].includes(sub.status)).map((sub) => ({ ...sub, order })));
+  const receive = useMutation({ mutationFn: async (id: string) => { const { error } = await supabase.from("sub_orders").update({ status: "received_hub" }).eq("id", id); if (error) throw error; }, onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ["orders"] }); toast.success("تم تسجيل استلام الشحنة في المخزن"); }, onError: (error) => toast.error(error.message) });
+  return <><PageTitle title="مخزن جملة مارت" description="استلم شحنات الموردين، راجع الأصناف، ثم انقلها لمرحلة التوزيع." /><div className="mb-6 grid gap-3 sm:grid-cols-3"><MetricCard label="شحنات في الطريق" value={String(shipments.filter((item) => item.status === "sent").length)} icon={<PackageOpen />} /><MetricCard label="مستلمة بالمخزن" value={String(shipments.filter((item) => item.status === "received_hub").length)} icon={<Warehouse />} tone="navy" /><MetricCard label="أُسندت للتوصيل" value={String(shipments.filter((item) => item.status === "out_for_delivery").length)} icon={<CheckCheck />} tone="offer" /></div>{isLoading ? <LoadingRows /> : isError ? <ErrorState retry={() => void refetch()} /> : !shipments.length ? <EmptyState title="لا توجد شحنات للمخزن" description="تظهر هنا الشحنات بعد أن يحدد المورد حالتها «أُرسلت إلى جملة مارت»." /> : <div className="grid items-start gap-4 lg:grid-cols-2">{shipments.map((shipment) => <article key={shipment.id} className="surface-card p-5"><div className="flex items-start justify-between gap-3"><div><div className="text-xs text-muted-foreground" dir="ltr">{shipment.order.order_number}</div><h2 className="mt-2 font-display text-sm font-bold">{relationName(shipment.suppliers)}</h2></div><StatusBadge status={shipment.status} /></div><div className="mt-4 text-xs text-muted-foreground">العميل: {shipment.order.profiles?.full_name} · {formatDate(shipment.created_at)}</div><div className="mt-4 space-y-2 rounded-xl bg-muted p-3">{shipment.order_items?.map((item) => <div key={item.id} className="flex justify-between text-xs"><span>{item.product_name} × {item.quantity}</span><strong>{money(item.unit_price * item.quantity)}</strong></div>)}</div><div className="mt-5 flex gap-2">{shipment.status === "sent" && <SubmitButton loading={receive.isPending} onClick={() => receive.mutate(shipment.id)}><CheckCheck />تأكيد استلام المخزن</SubmitButton>}{shipment.status === "received_hub" && <Button asChild variant="outline"><Link to="/admin/orders">إسناد لموزع<ArrowLeft /></Link></Button>}</div></article>)}</div>}</>;
+}

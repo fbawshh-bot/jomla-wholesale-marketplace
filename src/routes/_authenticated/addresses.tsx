@@ -17,7 +17,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 
-export const Route = createFileRoute("/addresses")({ validateSearch: (search: Record<string, unknown>) => ({ q: typeof search["q"] === "string" ? search["q"] : undefined }), head: () => seo("عناوين الشحن", "إدارة عناوين الفروع والمستلمين ومواقع التوصيل لطلبات جملة مارت."), component: AddressesPage });
+export const Route = createFileRoute("/_authenticated/addresses")({ validateSearch: (search: Record<string, unknown>) => ({ q: typeof search["q"] === "string" ? search["q"] : undefined }), head: () => seo("عناوين الشحن", "إدارة عناوين الفروع والمستلمين ومواقع التوصيل لطلبات جملة مارت."), component: AddressesPage });
 const blank = { branch_name: "", recipient_name: "", phone: "", country: "اليمن", governorate: "صنعاء", city: "", district: "", detailed_address: "", latitude: "", longitude: "", is_default: false, is_active: true };
 function AddressesPage() {
   const { user } = useAuth(); const search = Route.useSearch(); const navigate = Route.useNavigate(); const queryClient = useQueryClient();

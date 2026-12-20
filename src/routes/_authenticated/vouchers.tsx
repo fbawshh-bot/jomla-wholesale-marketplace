@@ -10,7 +10,7 @@ import { EmptyState, ErrorState, LoadingRows, PageTitle } from "@/components/sha
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-export const Route = createFileRoute("/vouchers")({ validateSearch: (search: Record<string, unknown>) => ({ q: typeof search["q"] === "string" ? search["q"] : undefined }), head: () => seo("سندات القبض", "سندات التحصيل النقدي والمرتجعات المعتمدة مع نموذج قابل للطباعة."), component: VouchersPage });
+export const Route = createFileRoute("/_authenticated/vouchers")({ validateSearch: (search: Record<string, unknown>) => ({ q: typeof search["q"] === "string" ? search["q"] : undefined }), head: () => seo("سندات القبض", "سندات التحصيل النقدي والمرتجعات المعتمدة مع نموذج قابل للطباعة."), component: VouchersPage });
 function VouchersPage() {
   const { user, profile } = useAuth(); const search = Route.useSearch(); const navigate = Route.useNavigate();
   const { data: vouchers = [], isLoading, isError, refetch } = useQuery({ ...vouchersQuery(user?.id), enabled: Boolean(user) });

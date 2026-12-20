@@ -45,6 +45,14 @@ export function catalogMetaQuery() {
   } });
 }
 
+export function adminTaxonomyQuery() {
+  return queryOptions({ queryKey: ["admin-taxonomy"], queryFn: async () => {
+    const [categories, brands] = await Promise.all([supabase.from("categories").select("*").order("name"), supabase.from("brands").select("*").order("name")]);
+    if (categories.error || brands.error) throw categories.error ?? brands.error;
+    return { categories: categories.data as Category[], brands: brands.data as Brand[] };
+  } });
+}
+
 export function addressesQuery(userId: string) {
   return queryOptions({ queryKey: ["addresses", userId], queryFn: async () => {
     const { data, error } = await supabase.from("shipping_addresses").select("*").eq("retailer_id", userId).order("is_default", { ascending: false }).order("created_at", { ascending: false });
@@ -70,7 +78,7 @@ export function adminOrdersQuery() {
 
 export function deliveryOrdersQuery(userId: string) {
   return queryOptions({ queryKey: ["orders", "delivery", userId], queryFn: async () => {
-    const { data, error } = await supabase.from("sub_orders").select("*, suppliers(name), orders(*, profiles(full_name,phone), shipping_addresses(branch_name,governorate,city,detailed_address)), order_items(*)").eq("delivery_agent_id", userId).order("created_at", { ascending: false });
+    const { data, error } = await supabase.rpc("get_delivery_assignments");
     if (error) throw error; return data as unknown as SubOrder[];
   } });
 }
@@ -146,6 +154,20 @@ export function supplierOrdersQuery(supplierId: string) {
   return queryOptions({ queryKey: ["supplier-orders", supplierId], queryFn: async () => {
     const { data, error } = await supabase.from("sub_orders").select("*, suppliers(name), order_items(*)").eq("supplier_id", supplierId).order("created_at", { ascending: false });
     if (error) throw error; return data as unknown as SubOrder[];
+  } });
+}
+
+export function adminProductsQuery() {
+  return queryOptions({ queryKey: ["admin-products"], queryFn: async () => {
+    const { data, error } = await supabase.from("products").select("*, suppliers(name), categories(name), brands(name)").order("created_at", { ascending: false });
+    if (error) throw error; return data as unknown as Product[];
+  } });
+}
+
+export interface AdminMetrics { sales: number; collections: number; receivables: number; pending_accounts: number; active_orders: number; delivered_orders: number; chart: { day: string; sales: number }[] }
+export function adminMetricsQuery() {
+  return queryOptions({ queryKey: ["admin-metrics"], queryFn: async () => {
+    const { data, error } = await supabase.rpc("get_admin_metrics"); if (error) throw error; return data as unknown as AdminMetrics;
   } });
 }
 

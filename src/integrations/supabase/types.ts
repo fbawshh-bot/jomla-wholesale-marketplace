@@ -328,6 +328,7 @@ export type Database = {
         Row: {
           business_activity: string
           city: string
+          contact_email: string | null
           created_at: string
           credit_limit: number
           district: string
@@ -342,6 +343,7 @@ export type Database = {
         Insert: {
           business_activity?: string
           city?: string
+          contact_email?: string | null
           created_at?: string
           credit_limit?: number
           district?: string
@@ -355,6 +357,7 @@ export type Database = {
         Update: {
           business_activity?: string
           city?: string
+          contact_email?: string | null
           created_at?: string
           credit_limit?: number
           district?: string
@@ -745,6 +748,15 @@ export type Database = {
           p_payment_method: string
         }
         Returns: string
+      }
+      create_return_request: {
+        Args: { p_items: Json; p_order_id: string; p_reason: string }
+        Returns: string
+      }
+      get_admin_metrics: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_delivery_assignments: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
       }
       has_role: {
         Args: {

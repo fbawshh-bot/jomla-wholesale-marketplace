@@ -14,7 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 
-export const Route = createFileRoute("/support")({ head: () => seo("تواصل معنا", "إرسال استفسار لفريق جملة مارت ومتابعة الردود والرسائل السابقة."), component: SupportPage });
+export const Route = createFileRoute("/_authenticated/support")({ head: () => seo("تواصل معنا", "إرسال استفسار لفريق جملة مارت ومتابعة الردود والرسائل السابقة."), component: SupportPage });
 function SupportPage() {
   const { user } = useAuth(); const queryClient = useQueryClient(); const { data: tickets = [], isLoading, isError, refetch } = useQuery({ ...ticketsQuery(user?.id), enabled: Boolean(user) });
   const send = useMutation({ mutationFn: async (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); if (!user) return; const formElement = event.currentTarget; const form = new FormData(formElement); const { error } = await supabase.from("support_tickets").insert({ user_id: user.id, subject: String(form.get("subject")), message: String(form.get("message")), is_active: form.get("is_active") === "on" }); if (error) throw error; formElement.reset(); }, onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ["tickets"] }); toast.success("وصلت رسالتك إلى فريق جملة مارت"); }, onError: () => toast.error("تعذر إرسال الرسالة") });

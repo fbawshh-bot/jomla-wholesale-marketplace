@@ -10,7 +10,7 @@ import { EmptyState, ErrorState, LoadingRows, MetricCard, PageTitle } from "@/co
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
-export const Route = createFileRoute("/statement")({ head: () => seo("كشف الحساب", "كشف حساب المتجر بالمدين والدائن والرصيد المتحرك مع طباعة واضحة."), component: StatementPage });
+export const Route = createFileRoute("/_authenticated/statement")({ head: () => seo("كشف الحساب", "كشف حساب المتجر بالمدين والدائن والرصيد المتحرك مع طباعة واضحة."), component: StatementPage });
 function StatementPage() {
   const { user, profile } = useAuth(); const { data: entries = [], isLoading, isError, refetch } = useQuery({ ...ledgerQuery(user?.id ?? ""), enabled: Boolean(user) });
   const closing = entries.at(-1)?.balance_after ?? 0; const opening = entries[0] ? entries[0].balance_after + (entries[0].entry_type === "credit" ? entries[0].amount : -entries[0].amount) : 0;

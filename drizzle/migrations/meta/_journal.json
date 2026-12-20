@@ -8,6 +8,20 @@
       "when": 1797638987750,
       "tag": "0000_create_jomla_mart_marketplace",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797726298028,
+      "tag": "0001_add_metrics_and_transactional_returns",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797726400065,
+      "tag": "0002_secure_delivery_assignment_details",
+      "breakpoints": true
     }
   ]
 }

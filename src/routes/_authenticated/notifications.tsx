@@ -11,7 +11,7 @@ import { EmptyState, ErrorState, LoadingRows, PageTitle } from "@/components/sha
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-export const Route = createFileRoute("/notifications")({ head: () => seo("الإشعارات", "تنبيهات تحديثات الطلبات والسندات والعروض الجديدة."), component: NotificationsPage });
+export const Route = createFileRoute("/_authenticated/notifications")({ head: () => seo("الإشعارات", "تنبيهات تحديثات الطلبات والسندات والعروض الجديدة."), component: NotificationsPage });
 function NotificationsPage() {
   const { user } = useAuth(); const queryClient = useQueryClient(); const { data: notifications = [], isLoading, isError, refetch } = useQuery({ ...notificationsQuery(user?.id ?? ""), enabled: Boolean(user) });
   const mark = useMutation({ mutationFn: async (id: string) => { const { error } = await supabase.from("notifications").update({ is_read: true }).eq("id", id); if (error) throw error; }, onSuccess: () => queryClient.invalidateQueries({ queryKey: ["notifications"] }) });

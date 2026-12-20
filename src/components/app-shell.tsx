@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BadgePercent, Bell, BookOpenText, Boxes, ChevronLeft, ClipboardList, FileClock, FileText, Headphones, Home, LayoutDashboard, LogOut, MapPinned, Menu, MessageSquareText, PackageSearch, RotateCcw, Settings2, ShoppingBag, Sparkles, Store, Truck, UserRound, UsersRound, Warehouse, WalletCards } from "lucide-react";
 import { Logo } from "@/components/brand";
 import { CartDrawer } from "@/components/cart-drawer";
@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 
 interface NavItem { to: string; label: string; icon: typeof Home; end?: boolean | undefined }
 const retailerNav: NavItem[] = [
-  { to: "/", label: "الرئيسية", icon: Home, end: true }, { to: "/products", label: "المنتجات والموردون", icon: PackageSearch },
+  { to: "/dashboard", label: "الرئيسية", icon: Home, end: true }, { to: "/products", label: "المنتجات والموردون", icon: PackageSearch },
   { to: "/offers", label: "العروض", icon: BadgePercent }, { to: "/new", label: "ما هو جديد", icon: Sparkles },
   { to: "/account", label: "حسابي", icon: UserRound }, { to: "/addresses", label: "عناوين الشحن", icon: MapPinned },
   { to: "/orders", label: "متابعة الطلبات", icon: ClipboardList }, { to: "/returns", label: "المرتجعات", icon: RotateCcw },
@@ -29,7 +29,7 @@ const adminNav: NavItem[] = [
 ];
 const supplierNav: NavItem[] = [{ to: "/supplier", label: "نظرة عامة", icon: LayoutDashboard, end: true }, { to: "/supplier/products", label: "المنتجات والمخزون", icon: Boxes }, { to: "/supplier/orders", label: "الطلبات الواردة", icon: ClipboardList }, { to: "/support", label: "تواصل معنا", icon: Headphones }];
 const deliveryNav: NavItem[] = [{ to: "/delivery", label: "طلبات التوصيل", icon: Truck, end: true }, { to: "/support", label: "تواصل معنا", icon: Headphones }];
-const titles: Record<string, string> = { "/": "الرئيسية", "/products": "المنتجات والموردون", "/offers": "العروض", "/new": "ما هو جديد", "/account": "حسابي", "/addresses": "عناوين الشحن", "/orders": "متابعة الطلبات", "/returns": "المرتجعات", "/statement": "كشف الحساب", "/vouchers": "سندات القبض", "/notifications": "الإشعارات", "/support": "تواصل معنا", "/admin": "لوحة الإدارة", "/admin/users": "الحسابات والائتمان", "/admin/suppliers": "إدارة الموردين", "/admin/catalog": "الكتالوج", "/admin/orders": "الطلبات والتوزيع", "/admin/warehouse": "مخزن جملة مارت", "/admin/returns": "المرتجعات", "/admin/support": "الدعم", "/supplier": "بوابة المورد", "/supplier/products": "المنتجات والمخزون", "/supplier/orders": "الطلبات الواردة", "/delivery": "مهام التوصيل" };
+const titles: Record<string, string> = { "/dashboard": "الرئيسية", "/products": "المنتجات والموردون", "/offers": "العروض", "/new": "ما هو جديد", "/account": "حسابي", "/addresses": "عناوين الشحن", "/orders": "متابعة الطلبات", "/returns": "المرتجعات", "/statement": "كشف الحساب", "/vouchers": "سندات القبض", "/notifications": "الإشعارات", "/support": "تواصل معنا", "/admin": "لوحة الإدارة", "/admin/users": "الحسابات والائتمان", "/admin/suppliers": "إدارة الموردين", "/admin/catalog": "الكتالوج", "/admin/orders": "الطلبات والتوزيع", "/admin/warehouse": "مخزن جملة مارت", "/admin/returns": "المرتجعات", "/admin/support": "الدعم", "/supplier": "بوابة المورد", "/supplier/products": "المنتجات والمخزون", "/supplier/orders": "الطلبات الواردة", "/delivery": "مهام التوصيل" };
 
 function Navigation({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => void }) {
   return <nav className="space-y-1">{items.map((item) => { const Icon = item.icon; return <Link key={item.to} to={item.to} activeOptions={{ exact: item.end }} activeProps={{ className: "bg-sidebar-accent text-sidebar-accent-foreground" }} onClick={onNavigate} className="group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium text-sidebar-foreground transition-colors hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground [&.active]:bg-sidebar-accent"><Icon className="size-[18px] opacity-75" /><span>{item.label}</span><ChevronLeft className="mr-auto size-3.5 opacity-0 transition-opacity group-hover:opacity-60" /></Link>; })}</nav>;
@@ -39,11 +39,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { profile, role, user, signOut } = useAuth();
   const { count, setIsOpen } = useCart();
   const [menuOpen, setMenuOpen] = useState(false);
-  const location = useLocation(); const navigate = useNavigate();
+  const location = useLocation(); const navigate = useNavigate(); const queryClient = useQueryClient();
   const { data: notifications = [] } = useQuery({ ...notificationsQuery(user?.id ?? ""), enabled: Boolean(user) });
   const items = role === "admin" ? adminNav : role === "delivery" ? deliveryNav : role === "supplier" || role === "family_producer" ? supplierNav : retailerNav;
   const unread = notifications.filter((item) => !item.is_read).length;
-  async function logout() { await signOut(); await navigate({ to: "/" }); }
+  async function logout() { await queryClient.cancelQueries(); queryClient.clear(); await signOut(); await navigate({ to: "/login", replace: true }); }
 
   const sidebar = <div className="flex h-full flex-col bg-sidebar p-5"><div className="mb-6 flex items-center justify-between"><Logo inverse /><span className="rounded-full bg-sidebar-accent px-2 py-1 text-[9px] text-sidebar-accent-foreground">{role ? roleLabels[role] : ""}</span></div><div className="mb-5 rounded-2xl border border-sidebar-border bg-sidebar-accent/40 p-3"><div className="truncate text-sm font-bold text-sidebar-accent-foreground">{profile?.full_name}</div><div dir="ltr" className="mt-1 text-right text-[11px] text-sidebar-foreground">{profile?.phone}</div></div><div className="no-scrollbar flex-1 overflow-y-auto"><Navigation items={items} onNavigate={() => setMenuOpen(false)} /></div><button onClick={() => void logout()} className="mt-5 flex items-center gap-3 rounded-xl px-3 py-3 text-xs text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"><LogOut className="size-4" />تسجيل الخروج</button></div>;
 

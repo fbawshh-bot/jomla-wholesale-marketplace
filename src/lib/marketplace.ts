@@ -17,6 +17,7 @@ export interface Profile {
   street: string;
   business_activity: string;
   credit_limit: number;
+  contact_email: string | null;
   created_at: string;
 }
 

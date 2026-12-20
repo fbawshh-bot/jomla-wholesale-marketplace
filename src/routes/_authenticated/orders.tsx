@@ -14,7 +14,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-export const Route = createFileRoute("/orders")({ validateSearch: (search: Record<string, unknown>) => ({ q: typeof search["q"] === "string" ? search["q"] : undefined, status: typeof search["status"] === "string" ? search["status"] : undefined, from: typeof search["from"] === "string" ? search["from"] : undefined, to: typeof search["to"] === "string" ? search["to"] : undefined }), head: () => seo("متابعة الطلبات", "تتبع كل طلب ومسار كل مورد بشكل مستقل من القبول حتى التسليم."), component: OrdersPage });
+export const Route = createFileRoute("/_authenticated/orders")({ validateSearch: (search: Record<string, unknown>) => ({ q: typeof search["q"] === "string" ? search["q"] : undefined, status: typeof search["status"] === "string" ? search["status"] : undefined, from: typeof search["from"] === "string" ? search["from"] : undefined, to: typeof search["to"] === "string" ? search["to"] : undefined }), head: () => seo("متابعة الطلبات", "تتبع كل طلب ومسار كل مورد بشكل مستقل من القبول حتى التسليم."), component: OrdersPage });
 function OrdersPage() {
   const { user } = useAuth(); const search = Route.useSearch(); const navigate = Route.useNavigate(); const [selected, setSelected] = useState<Order | null>(null);
   const { data: orders = [], isLoading, isError, refetch } = useQuery({ ...retailerOrdersQuery(user?.id ?? ""), enabled: Boolean(user) });

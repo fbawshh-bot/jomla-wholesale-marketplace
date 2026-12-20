@@ -14,7 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { governorates } from "@/lib/marketplace";
 
-export const Route = createFileRoute("/account")({ head: () => seo("حسابي", "إدارة ملف المتجر وبيانات النشاط والعنوان وحد الائتمان وكلمة المرور."), component: AccountPage });
+export const Route = createFileRoute("/_authenticated/account")({ head: () => seo("حسابي", "إدارة ملف المتجر وبيانات النشاط والعنوان وحد الائتمان وكلمة المرور."), component: AccountPage });
 function AccountPage() {
   const { profile, role, refreshProfile, updatePassword } = useAuth();
   const [governorate, setGovernorate] = useState(profile?.governorate ?? "");
@@ -26,7 +26,7 @@ function AccountPage() {
   const passwordMutation = useMutation({ mutationFn: async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault(); const form = new FormData(event.currentTarget); const current = String(form.get("currentPassword")); const next = String(form.get("newPassword"));
     if (next.length < 8 || next !== String(form.get("confirmPassword"))) throw new Error("تأكد من كلمة المرور الجديدة وتطابقها"); await updatePassword(current, next);
-  }, onSuccess: () => { toast.success("تم تحديث كلمة المرور"); document.getElementById("password-form")?.dispatchEvent(new Event("reset")); }, onError: (error) => toast.error(error.message) });
+  }, onSuccess: () => { toast.success("تم تحديث كلمة المرور"); (document.getElementById("password-form") as HTMLFormElement | null)?.reset(); }, onError: (error) => toast.error(error.message) });
   if (!profile) return null;
   return <><PageTitle title="حسابي" description="بيانات متجرك التجارية، حد الائتمان، وإعدادات الدخول الآمنة." />
     <div className="mb-6 grid gap-3 sm:grid-cols-3"><MetricCard label="حد الائتمان المعتمد" value={money(profile.credit_limit)} hint="تحدده إدارة جملة مارت" icon={<WalletCards />} /><MetricCard label="نوع الحساب" value={role ? roleLabels[role] : "عميل"} hint={profile.business_activity} icon={<Store />} tone="navy" /><div className="surface-card p-5"><div className="flex items-center justify-between"><div><div className="text-xs text-muted-foreground">حالة الحساب</div><div className="mt-3"><StatusBadge status={profile.status} /></div></div><div className="grid size-10 place-items-center rounded-xl bg-success text-success-foreground"><ShieldCheck /></div></div><div className="mt-3 text-[11px] text-muted-foreground">حساب معتمد من الإدارة</div></div></div>
